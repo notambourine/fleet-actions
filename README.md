@@ -197,7 +197,7 @@ The two `false` values avoid repeating the fleet scan. Keep wormhook enabled in
 | `tools/dashes` | Unicode dash ratchet. |
 | `tools/guarddog` | Malware heuristics over the tracked tree and referenced actions. |
 | `tools/pin-osv` | OSV advisories and malware at the commit behind each action and image pin. |
-| `tools/pnpm-pin` | Exact `packageManager` version. |
+| `tools/pnpm-pin` | Exact `packageManager` version in pnpm and yarn repos. |
 | `tools/runner-tier` | Conservative `ubuntu-slim` cost suggestions for private repositories. |
 | `tools/tripwire` | Supply-chain persistence indicators. |
 | `tools/vet` | Advisories and OSV malware records for declared dependencies. |
