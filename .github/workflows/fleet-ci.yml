@@ -28,7 +28,7 @@ on:
         type: boolean
         default: true
       pnpm-pin:
-        description: Assert package.json declares packageManager.
+        description: Assert a pnpm or yarn repo pins an exact packageManager. npm repos pass.
         type: boolean
         default: true
       vet:

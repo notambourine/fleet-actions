@@ -1,6 +1,6 @@
 # Suite coverage marker.
 name: pnpm-pin
-description: Assert the root package.json pins an exact packageManager version.
+description: Assert a pnpm or yarn repo pins an exact packageManager version in the root package.json.
 branding:
   icon: lock
   color: gray-dark
