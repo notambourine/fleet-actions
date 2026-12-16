@@ -1,5 +1,5 @@
 # Dependabot updates the tag and digest together.
-FROM ghcr.io/betterleaks/betterleaks:v1.10.1@sha256:f345c1ac502abc51ec334c3d815ad18a79fb1509555fc4496b2cb88e760681b3
+FROM ghcr.io/betterleaks/betterleaks:v2.0.2@sha256:32811da0fe7a141857ccdd98cc11c5b0e1be8ccbcf42da73c1d9597a36b17df9
 
 COPY scripts/run-betterleaks.sh /run-betterleaks.sh
 
