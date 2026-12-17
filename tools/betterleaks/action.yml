@@ -10,7 +10,7 @@ branding:
 inputs:
   scan:
     description: >-
-      "git" walks commit history and needs fetch-depth: 0; "dir" scans the worktree only.
+      "git" walks commit history and needs fetch-depth: 0; "dir" scans the files on disk only.
     required: false
     default: git
   path:
@@ -25,9 +25,9 @@ inputs:
     description: Percent of each matched secret to redact in the log (0-100).
     required: false
     default: "100"
-  log-opts:
+  revision:
     description: >-
-      git log arguments narrowing a "git" scan, e.g. "--no-merges A..B". Takes
+      Revision or A..B range narrowing a "git" scan, e.g. "origin/main..HEAD". Takes
       precedence over pr-range.
     required: false
     default: ""
@@ -53,7 +53,7 @@ runs:
     BL_PATH: ${{ inputs.path }}
     BL_CONFIDENCE: ${{ inputs.confidence }}
     BL_REDACT: ${{ inputs.redact }}
-    BL_LOG_OPTS: ${{ inputs.log-opts }}
+    BL_REVISION: ${{ inputs.revision }}
     BL_PR_RANGE: ${{ inputs.pr-range }}
     BL_PR_BASE: ${{ inputs.pr-base }}
     BL_PR_HEAD: ${{ inputs.pr-head }}

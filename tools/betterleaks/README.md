@@ -16,12 +16,15 @@ Windows runners.
 
 `git` scans commit history and requires `fetch-depth: 0`. Findings are tied to commits.
 
-`dir` scans the worktree only. `betterleaks-log-opts` and `betterleaks-pr-range` narrow
+`dir` scans the files on disk only. `betterleaks-revision` and `betterleaks-pr-range` narrow
 a `git` scan and are ignored with a warning under `dir`.
 
 Validation is disabled. A `.betterleaks.toml` or `.gitleaks.toml` at the scan path is passed
-as `--config`; betterleaks 1.10 no longer loads it on its own. `--redact=100` hides matched
-values from logs.
+as `--config` and a `.betterleaksignore` as `--ignore-file`; betterleaks loads neither on its
+own. `--redact=100` hides matched values from logs.
+
+Trap: a scan that cannot finish, such as a `betterleaks-revision` naming a commit the
+checkout lacks, exits 1 like a finding.
 
 ## Tests
 

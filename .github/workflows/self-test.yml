@@ -42,6 +42,31 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: ./tools/betterleaks
+      - name: Scan the pull request's commits
+        uses: ./tools/betterleaks
+        with:
+          pr-range: "true"
+      - name: Scan the files on disk
+        uses: ./tools/betterleaks
+        with:
+          scan: dir
+          path: tools
+      - name: Plant a token
+        run: |
+          mkdir -p planted
+          # Split so this file stays clean under the scans above.
+          printf 'GITHUB_TOKEN=%s%s\n' ghp_ aB3dE5fG7hI9jK1mN3pQ5rS7tU9vW1xY3zA5 > planted/leak.env
+      - id: planted
+        continue-on-error: true
+        uses: ./tools/betterleaks
+        with:
+          scan: dir
+          path: planted
+      - name: Assert the planted token fails
+        env:
+          OUTCOME: ${{ steps.planted.outcome }}
+        run: |
+          [ "$OUTCOME" = failure ] || { echo "::error::betterleaks passed a planted token"; exit 1; }
 
   actionlint-planted:
     runs-on: blacksmith-2vcpu-ubuntu-2404
