@@ -71,7 +71,7 @@ shallow="$TMP/shallow"
 git clone -q --depth 1 "file://$full" "$shallow" 2>/dev/null
 
 run_case "defaults to git scan" "$full" 0 "plan: betterleaks git $full"
-run_case "scans directory" "$full" 0 "plan: betterleaks dir $full" BL_SCAN=dir
+run_case "scans directory" "$full" 0 "plan: betterleaks fs $full" BL_SCAN=dir
 run_case "uses path override" "$full" 0 "plan: betterleaks git $full/.git" BL_PATH="$full/.git"
 run_case "defaults to full redaction" "$full" 0 "--redact=100"
 run_case "sets redaction" "$full" 0 "--redact=0" BL_REDACT=0
@@ -84,19 +84,24 @@ run_case "prefers betterleaks config" "$full" 0 "--config $full/.betterleaks.tom
 rm "$full/.gitleaks.toml" "$full/.betterleaks.toml"
 refute_case "omits absent config" "$full" "--config"
 
+refute_case "omits absent ignore file" "$full" "--ignore-file"
+: >"$full/.betterleaksignore"
+run_case "loads ignore file" "$full" 0 "--ignore-file $full/.betterleaksignore"
+rm "$full/.betterleaksignore"
+
 run_case "rejects unknown scan" "$full" 1 "scan must be 'git' or 'dir'" BL_SCAN=history
 run_case "rejects unknown confidence" "$full" 1 "confidence must be low, medium, or high" BL_CONFIDENCE=paranoid
 run_case "rejects invalid redaction" "$full" 1 "redact must be 0-100" BL_REDACT=420
 
-run_case "sets log options" "$full" 0 "--log-opts=--no-merges a..b" BL_LOG_OPTS="--no-merges a..b"
-run_case "builds pull-request range" "$full" 0 "--log-opts=--no-merges aaa..bbb" \
+run_case "sets revision" "$full" 0 "--revision=a..b" BL_REVISION="a..b"
+run_case "builds pull-request range" "$full" 0 "--revision=aaa..bbb" \
 	BL_PR_RANGE=true BL_PR_BASE=aaa BL_PR_HEAD=bbb
-run_case "prefers log options" "$full" 0 "--log-opts=--no-merges c..d" \
-	BL_LOG_OPTS="--no-merges c..d" BL_PR_RANGE=true BL_PR_BASE=aaa BL_PR_HEAD=bbb
-run_case "warns on directory log options" "$full" 0 "apply to scan: git only" \
-	BL_SCAN=dir BL_LOG_OPTS="--no-merges a..b"
-refute_case "drops directory log options" "$full" "--log-opts" \
-	BL_SCAN=dir BL_LOG_OPTS="--no-merges a..b"
+run_case "prefers revision" "$full" 0 "--revision=c..d" \
+	BL_REVISION="c..d" BL_PR_RANGE=true BL_PR_BASE=aaa BL_PR_HEAD=bbb
+run_case "warns on directory revision" "$full" 0 "apply to scan: git only" \
+	BL_SCAN=dir BL_REVISION="a..b"
+refute_case "drops directory revision" "$full" "--revision" \
+	BL_SCAN=dir BL_REVISION="a..b"
 
 run_case "sets safe.directory" "$full" 0 \
 	"git: safe.directory at GIT_CONFIG_KEY_0 of 1"
@@ -105,7 +110,7 @@ run_case "preserves git config entries" "$full" 0 \
 
 if [ -d "$shallow/.git" ]; then
 	run_case "rejects shallow git scan" "$shallow" 1 "set fetch-depth: 0"
-	run_case "allows shallow directory scan" "$shallow" 0 "plan: betterleaks dir" BL_SCAN=dir
+	run_case "allows shallow directory scan" "$shallow" 0 "plan: betterleaks fs" BL_SCAN=dir
 else
 	echo "skip shallow clone cases (clone unavailable)"
 fi

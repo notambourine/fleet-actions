@@ -7,7 +7,7 @@ BL_SCAN="${BL_SCAN:-git}"
 BL_PATH="${BL_PATH:-}"
 BL_CONFIDENCE="${BL_CONFIDENCE:-medium}"
 BL_REDACT="${BL_REDACT:-100}"
-BL_LOG_OPTS="${BL_LOG_OPTS:-}"
+BL_REVISION="${BL_REVISION:-}"
 BL_PR_RANGE="${BL_PR_RANGE:-false}"
 BL_PR_BASE="${BL_PR_BASE:-}"
 BL_PR_HEAD="${BL_PR_HEAD:-}"
@@ -36,9 +36,9 @@ export "GIT_CONFIG_KEY_${git_index}=safe.directory"
 export "GIT_CONFIG_VALUE_${git_index}=*"
 export GIT_CONFIG_COUNT=$((git_index + 1))
 
-log_opts="$BL_LOG_OPTS"
-if [ -z "$log_opts" ] && [ "$BL_PR_RANGE" = true ] && [ -n "$BL_PR_BASE" ]; then
-	log_opts="--no-merges ${BL_PR_BASE}..${BL_PR_HEAD}"
+revision="$BL_REVISION"
+if [ -z "$revision" ] && [ "$BL_PR_RANGE" = true ] && [ -n "$BL_PR_BASE" ]; then
+	revision="${BL_PR_BASE}..${BL_PR_HEAD}"
 fi
 
 if [ "$BL_SCAN" = git ]; then
@@ -46,22 +46,29 @@ if [ "$BL_SCAN" = git ]; then
 	if [ "$(git -C "$target" rev-parse --is-shallow-repository 2>/dev/null)" = true ]; then
 		fail "scan: git reads commit history; set fetch-depth: 0 on actions/checkout"
 	fi
-elif [ -n "$log_opts" ]; then
-	printf '::warning::log-opts and pr-range apply to scan: git only; ignored\n'
-	log_opts=""
+	command=git
+else
+	command=fs
+	if [ -n "$revision" ]; then
+		printf '::warning::revision and pr-range apply to scan: git only; ignored\n'
+		revision=""
+	fi
 fi
 
-args=("$BL_SCAN" "$target" --no-banner "--redact=$BL_REDACT" --confidence "$BL_CONFIDENCE")
-if [ -n "$log_opts" ]; then
-	args+=("--log-opts=$log_opts")
+args=("$command" "$target" --no-banner "--redact=$BL_REDACT" --confidence "$BL_CONFIDENCE")
+if [ -n "$revision" ]; then
+	args+=("--revision=$revision")
 fi
-# betterleaks 1.10 stopped auto-loading the scanned repo's config.
+# betterleaks loads neither a config nor an ignore file from the scanned repo on its own.
 for config in .betterleaks.toml .gitleaks.toml; do
 	if [ -f "$target/$config" ]; then
 		args+=(--config "$target/$config")
 		break
 	fi
 done
+if [ -f "$target/.betterleaksignore" ]; then
+	args+=(--ignore-file "$target/.betterleaksignore")
+fi
 
 if [ "$BL_PLAN_ONLY" = true ]; then
 	printf 'plan: %s %s\n' "$BL_BIN" "${args[*]}"

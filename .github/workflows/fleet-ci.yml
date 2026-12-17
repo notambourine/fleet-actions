@@ -62,7 +62,7 @@ on:
         default: ubuntu-latest
 
       scan-mode:
-        description: betterleaks subcommand, git or dir. git fingerprints commits.
+        description: betterleaks scan, git or dir. git ties findings to commits.
         type: string
         default: git
       wormhook-mode:
@@ -80,8 +80,8 @@ on:
         description: Path to scan. Empty scans the workspace root.
         type: string
         default: ""
-      betterleaks-log-opts:
-        description: git log arguments narrowing a git scan, e.g. "--no-merges A..B". Beats pr-range.
+      betterleaks-revision:
+        description: Revision or A..B range narrowing a git scan, e.g. "origin/main..HEAD". Beats pr-range.
         type: string
         default: ""
       betterleaks-pr-range:
@@ -297,7 +297,7 @@ jobs:
         with:
           scan: ${{ inputs.scan-mode }}
           path: ${{ inputs.betterleaks-path }}
-          log-opts: ${{ inputs.betterleaks-log-opts }}
+          revision: ${{ inputs.betterleaks-revision }}
           pr-range: ${{ inputs.betterleaks-pr-range }}
 
       # The action vendors hash-locked wheels per zizmor version, so this sha pins zizmor itself.
