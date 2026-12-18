@@ -50,6 +50,12 @@ on:
           action scans fetch source and rule updates require a pin bump.
         type: boolean
         default: false
+      malcontent:
+        description: >-
+          Fail when a change adds high-risk behavior, measured with malcontent's diff of the
+          changed files. Disabled by default while its rules are unproven on fleet code.
+        type: boolean
+        default: false
       runner-tier:
         description: >-
           Suggest clear ubuntu-slim cost savings in private repositories. Never fails the job.
@@ -225,6 +231,16 @@ on:
         description: Lowest GuardDog risk label that fails the job, low, suspicious, or high.
         type: string
         default: suspicious
+
+      malcontent-min-risk:
+        description: >-
+          Lowest risk level of a new behavior that fails the job: low, medium, high, or critical.
+        type: string
+        default: high
+      malcontent-exclude-paths:
+        description: Excluded path globs, one per line. `*` crosses `/`.
+        type: string
+        default: ""
 
       runner-tier-exclude:
         description: Job-key globs omitted from runner-tier suggestions, one per line.
@@ -448,6 +464,13 @@ jobs:
           include-dev-dependencies: ${{ inputs.guarddog-include-dev-dependencies }}
           sandbox: ${{ inputs.guarddog-sandbox }}
           minimum-risk: ${{ inputs.guarddog-minimum-risk }}
+
+      - name: malcontent
+        if: ${{ inputs.malcontent && !cancelled() }}
+        uses: $/tools/malcontent
+        with:
+          min-risk: ${{ inputs.malcontent-min-risk }}
+          exclude-paths: ${{ inputs.malcontent-exclude-paths }}
 
       - name: pnpm-pin
         if: ${{ inputs.pnpm-pin && !cancelled() }}

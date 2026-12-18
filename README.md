@@ -22,10 +22,14 @@ jobs:
     permissions:
       contents: read
     uses: notambourine/fleet-actions/.github/workflows/fleet-ci.yml@<sha> # v1.0.1
-    # guarddog, runner-tier, and vet default to false. Other checks default to true.
+    # guarddog, malcontent, runner-tier, and vet default to false. Other checks default to true.
     # with:
     #   runs-on: blacksmith-2vcpu-ubuntu-2404 # Defaults to ubuntu-latest.
     #   guarddog: true
+    #   malcontent: true # Fail a change that adds high-risk behavior.
+    #   malcontent-min-risk: high # critical gates on the worst findings alone.
+    #   malcontent-exclude-paths: | # Empty; add tracked globs here.
+    #     dist/*
     #   runner-tier: true # Suggest clear ubuntu-slim cost savings in private repos.
     #   vet: true # Advisories and malware in declared dependencies. Read "vet cost" below.
     #   vet-severity: high # none gates on malware alone.
@@ -100,7 +104,7 @@ only `guarddog` on. actionlint accepts `ubuntu-slim` and every `blacksmith-*` la
 Suggestions are notices and never fail CI. It stays silent for public repositories, local
 actions, concurrent work, builds, installs, services, containers, and jobs over five minutes.
 
-Every check except `guarddog`, `runner-tier`, and `vet` is enabled by default. The workflow reports one check named
+Every check except `guarddog`, `malcontent`, `runner-tier`, and `vet` is enabled by default. The workflow reports one check named
 `<workflow name> / <calling job>`, so these two names are load-bearing: the
 example above reports `notambourine / fleet-actions`. This workflow's own job id
 never appears in the check name.
@@ -196,6 +200,7 @@ The two `false` values avoid repeating the fleet scan. Keep wormhook enabled in
 | `tools/betterleaks` | Secret scan from a digest-pinned betterleaks image. |
 | `tools/dashes` | Unicode dash ratchet. |
 | `tools/guarddog` | Malware heuristics over the tracked tree and referenced actions. |
+| `tools/malcontent` | High-risk behavior a change adds, from malcontent's diff of the changed files. |
 | `tools/pin-osv` | OSV advisories and malware at the commit behind each action and image pin. |
 | `tools/pnpm-pin` | Exact `packageManager` version in pnpm and yarn repos. |
 | `tools/runner-tier` | Conservative `ubuntu-slim` cost suggestions for private repositories. |

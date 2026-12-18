@@ -1,0 +1,35 @@
+# Suite coverage marker.
+name: malcontent
+description: >-
+  Fail when a change adds high-risk behavior, measured with malcontent's diff from a
+  digest-pinned image.
+author: NoTambourine LLC
+branding:
+  icon: activity
+  color: red
+
+inputs:
+  base-ref:
+    description: >-
+      Commit the change is measured from. Defaults to the pull request's base, or the
+      commit a push replaced. Needs that commit in the checkout.
+    default: ""
+  min-risk:
+    description: >-
+      Lowest risk level of a new behavior that fails the action: low, medium, high, or
+      critical.
+    default: high
+  exclude-paths:
+    description: >-
+      Excluded repo-relative path globs, one per line. `*` crosses `/`.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        MC_BASE: ${{ inputs.base-ref || github.event.pull_request.base.sha || github.event.before }}
+        MC_MIN_RISK: ${{ inputs.min-risk }}
+        MC_EXCLUDE_PATHS: ${{ inputs.exclude-paths }}
+      run: bash "${GITHUB_ACTION_PATH}/scripts/run-malcontent.sh"
