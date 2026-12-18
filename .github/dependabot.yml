@@ -50,6 +50,17 @@ updates:
     cooldown:
       default-days: 7
 
+  # Same reason as actionlint. The script builds this Dockerfile itself, so the digest in
+  # it is the only malcontent pin.
+  - package-ecosystem: docker
+    directory: /tools/malcontent
+    schedule:
+      interval: cron
+      cronjob: "0 9 * * *"
+      timezone: America/Chicago
+    cooldown:
+      default-days: 7
+
   - package-ecosystem: github-actions
     directories:
       - /
