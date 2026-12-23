@@ -22,7 +22,7 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: notambourine/wormhook@651d41f83aeddffd1f4ff863a845975cde94030b # v0.40.0
+    - uses: notambourine/wormhook@e691b64320208285c59b16dadb71f902bf5a99d9 # v0.41.2
       with:
         path: ${{ inputs.path }}
         mode: ${{ inputs.mode }}
