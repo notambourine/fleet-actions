@@ -1,8 +1,8 @@
 # dashes
 
 Reject added lines containing unicode dashes, and any rise in the repository total.
-Existing dashes can stay until edited. Failures report file and line; counts appear in
-the run summary. No automatic fixes.
+Existing dashes can stay until edited. Failures report file, line,
+and how to fix them; counts appear in the run summary. No automatic fixes.
 
 Callers reach this through `fleet-ci.yml`'s `dashes` input and the `dash-*` inputs.
 See the repo README for that table.

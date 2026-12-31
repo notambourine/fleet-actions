@@ -81,6 +81,7 @@ suite() {
 	printf 'bad %s line\n' "$EM" >"$REPO/b.txt"
 	commit_all head
 	run_case "added dash fails, names the line" 1 "::error file=b.txt,line=1"
+	run_case "a finding prints how to fix it" 1 "Rewrite the sentence instead"
 
 	new_repo header-content
 	printf 'old %s\n' "$EM" >"$REPO/a.txt"
@@ -199,6 +200,7 @@ EOF
 	commit_all cleanup
 	git -C "$REPO" checkout -q pr
 	run_case "total rise fails via the backstop" 1 "total rose by 2"
+	run_case "a rise without a finding says to update the branch" 1 "Merge or rebase onto the base"
 
 	# 4. a falling total passes and prints the drop
 	new_repo fall

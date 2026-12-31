@@ -126,6 +126,8 @@ if [ "$status" -gt 1 ]; then
 	exit "$status"
 fi
 
+found="$status"
+
 if [ "$ZERO" -eq 1 ]; then
 	headline="${AFTER_LABEL} ${after}, and this gate requires 0"
 	summary="\`${AFTER_LABEL}\` **${after}**, and this gate requires 0"
@@ -162,6 +164,27 @@ if [ "$ZERO" -eq 0 ] && [ "$delta" -gt 0 ]; then
 		echo "::error::${msg}"
 	fi
 	status=1
+fi
+
+# Last in the log, and the only instructions an agent in a calling repository sees.
+if [ "$found" -ne 0 ]; then
+	cat >&2 <<'EOF'
+
+How to fix:
+- Rewrite the sentence instead of swapping in a hyphen. Use a colon for an explanation,
+  a semicolon or two sentences for separate clauses, commas or parentheses for an aside,
+  and a hyphen for a range or compound word.
+- If code needs the character, write a source escape such as \u{2014}.
+- If the bytes must stay, as in a fixture or an exact quotation, add the path to the
+  dash-exclude input where the repository calls fleet-ci.yml. No line opt-out exists.
+- Ask before changing legal or customer-facing copy.
+EOF
+elif [ "$status" -ne 0 ]; then
+	cat >&2 <<'EOF'
+
+How to fix: no added line has a dash, so this branch probably predates a cleanup on the
+base. Merge or rebase onto the base, then rerun.
+EOF
 fi
 
 exit "$status"
