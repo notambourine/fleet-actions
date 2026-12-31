@@ -52,7 +52,7 @@ else
 		# has two parents, and there HEAD^1 is not the base.
 		case "${GITHUB_REF:-}" in
 		refs/pull/*/merge) BASE="HEAD^1" ;;
-		*) BASE="origin/${GITHUB_BASE_REF:-main}" ;;
+		*) BASE="origin/${GITHUB_BASE_REF:-${DASH_DEFAULT_BRANCH:-main}}" ;;
 		esac
 	fi
 	git rev-parse --verify --quiet "$BASE" >/dev/null || {
@@ -111,7 +111,7 @@ status=0
 if [ "$ZERO" -eq 1 ]; then
 	after=$(scan zero "$AFTER") || status=$?
 else
-	diff_cmd=(git diff --text --word-diff=none --no-relative --no-color --no-ext-diff --no-textconv
+	diff_cmd=(git diff -M --text --word-diff=none --no-relative --no-color --no-ext-diff --no-textconv
 		--src-prefix=a/ --dst-prefix=b/ --inter-hunk-context=0
 		--output-indicator-new=+ --output-indicator-old=- --output-indicator-context=' ' -U0)
 	if [ "$STAGED" -eq 1 ]; then
