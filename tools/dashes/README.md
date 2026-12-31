@@ -1,16 +1,17 @@
 # dashes
 
 Reject added lines containing unicode dashes, and any rise in the repository total.
-Existing dashes can stay until edited. Failures report file and line; counts appear in
-the run summary. No automatic fixes.
+Existing dashes can stay until edited. Failures report file, line,
+and how to fix them; counts appear in the run summary. No automatic fixes.
 
 Callers reach this through `fleet-ci.yml`'s `dashes` input and the `dash-*` inputs.
 See the repo README for that table.
 
 ## Rules
 
-Banned: U+2010 through U+2015, U+2212, and the HTML entities named `mdash`, `ndash`,
-and `minus`. The old opt-out marker (`dash-` followed by `ok`) is also banned. Exclude
+Banned: U+2010 through U+2015, U+2212, U+2E3A, U+2E3B, U+FE58, U+FE63, and U+FF0D, plus
+their numeric HTML references and the entities named `mdash`, `ndash`, `minus`, `horbar`,
+`dash`, and `hyphen`. Source escapes such as `\u{2014}` are allowed. The old opt-out marker (`dash-` followed by `ok`) is also banned. Exclude
 paths whose contents you cannot edit; there is no line opt-out.
 
 Only regular tracked files are scanned. Files containing NUL bytes are skipped; git
@@ -20,14 +21,15 @@ Default exclusions:
 
 ```text
 **/node_modules/**   **/*.lock              **/CHANGELOG.md
-**/vendor/**         **/package-lock.json   **/LICENSE*
-**/.claude/**        **/npm-shrinkwrap.json **/CLAUDE.md
-**/.cursor/**        **/pnpm-lock.yaml      **/AGENTS.md
-                     **/bun.lockb
-                     **/go.sum
+**/vendor/**         **/package-lock.json   **/LICENSE
+**/.agents/**        **/npm-shrinkwrap.json **/LICENSE.*
+**/.claude/**        **/pnpm-lock.yaml      **/LICENSE-*
+**/.cursor/**        **/bun.lockb           **/CLAUDE.md
+                     **/go.sum              **/AGENTS.md
 ```
 
-`dash-exclude` adds to these. `dash-exclude-defaults: false` removes them, which is what
+`dash-exclude` adds to these with the same glob rules: `*` stays inside one directory, and a
+pattern matches from the repository root unless it starts with `**/`. `dash-exclude-defaults: false` removes them, which is what
 this repo runs against itself. Note the list does not cover `README.md` or `*.sh`.
 
 ## Local use

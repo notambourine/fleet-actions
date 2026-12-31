@@ -216,6 +216,20 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Reject zero-width characters
+        run: |
+          zero_width() { LC_ALL=C git grep -nIP "$@" -e '\xe2\x80[\x8b-\x8f]|\xe2\x81\xa0|\xef\xbb\xbf'; }
+          PLANT=$(mktemp -d)
+          printf 'a\xe2\x80\x8bb\n' > "$PLANT/planted.txt"
+          (cd "$PLANT" && zero_width --no-index) > /dev/null ||
+            { echo "::error::the zero-width scan missed a planted character"; exit 1; }
+          RC=0
+          zero_width || RC=$?
+          case "$RC" in
+            0) echo "::error::zero-width characters found above"; exit 1 ;;
+            1) echo "zero-width characters: none" ;;
+            *) echo "::error::zero-width scan failed (exit $RC)"; exit "$RC" ;;
+          esac
       - name: Run changed tool suites
         env:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}

@@ -52,7 +52,7 @@ else
 		# has two parents, and there HEAD^1 is not the base.
 		case "${GITHUB_REF:-}" in
 		refs/pull/*/merge) BASE="HEAD^1" ;;
-		*) BASE="origin/${GITHUB_BASE_REF:-main}" ;;
+		*) BASE="origin/${GITHUB_BASE_REF:-${DASH_DEFAULT_BRANCH:-main}}" ;;
 		esac
 	fi
 	git rev-parse --verify --quiet "$BASE" >/dev/null || {
@@ -111,7 +111,7 @@ status=0
 if [ "$ZERO" -eq 1 ]; then
 	after=$(scan zero "$AFTER") || status=$?
 else
-	diff_cmd=(git diff --text --word-diff=none --no-relative --no-color --no-ext-diff --no-textconv
+	diff_cmd=(git diff -M --text --word-diff=none --no-relative --no-color --no-ext-diff --no-textconv
 		--src-prefix=a/ --dst-prefix=b/ --inter-hunk-context=0
 		--output-indicator-new=+ --output-indicator-old=- --output-indicator-context=' ' -U0)
 	if [ "$STAGED" -eq 1 ]; then
@@ -125,6 +125,8 @@ if [ "$status" -gt 1 ]; then
 	echo "::error::scan failed (exit ${status}) - the result is not trustworthy" >&2
 	exit "$status"
 fi
+
+found="$status"
 
 if [ "$ZERO" -eq 1 ]; then
 	headline="${AFTER_LABEL} ${after}, and this gate requires 0"
@@ -162,6 +164,27 @@ if [ "$ZERO" -eq 0 ] && [ "$delta" -gt 0 ]; then
 		echo "::error::${msg}"
 	fi
 	status=1
+fi
+
+# Last in the log, and the only instructions an agent in a calling repository sees.
+if [ "$found" -ne 0 ]; then
+	cat >&2 <<'EOF'
+
+How to fix:
+- Rewrite the sentence instead of swapping in a hyphen. Use a colon for an explanation,
+  a semicolon or two sentences for separate clauses, commas or parentheses for an aside,
+  and a hyphen for a range or compound word.
+- If code needs the character, write a source escape such as \u{2014}.
+- If the bytes must stay, as in a fixture or an exact quotation, add the path to the
+  dash-exclude input where the repository calls fleet-ci.yml. No line opt-out exists.
+- Ask before changing legal or customer-facing copy.
+EOF
+elif [ "$status" -ne 0 ]; then
+	cat >&2 <<'EOF'
+
+How to fix: no added line has a dash, so this branch probably predates a cleanup on the
+base. Merge or rebase onto the base, then rerun.
+EOF
 fi
 
 exit "$status"

@@ -19,6 +19,8 @@ MARKER="$(printf 'dash-%sk' o)"
 
 # Hermetic git: the user's config (signing, hooks, templates) must not leak in.
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
+# A pull request job sets this, and it outranks the default branch under test.
+unset GITHUB_BASE_REF
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -79,6 +81,7 @@ suite() {
 	printf 'bad %s line\n' "$EM" >"$REPO/b.txt"
 	commit_all head
 	run_case "added dash fails, names the line" 1 "::error file=b.txt,line=1"
+	run_case "a finding prints how to fix it" 1 "Rewrite the sentence instead"
 
 	new_repo header-content
 	printf 'old %s\n' "$EM" >"$REPO/a.txt"
@@ -197,6 +200,7 @@ EOF
 	commit_all cleanup
 	git -C "$REPO" checkout -q pr
 	run_case "total rise fails via the backstop" 1 "total rose by 2"
+	run_case "a rise without a finding says to update the branch" 1 "Merge or rebase onto the base"
 
 	# 4. a falling total passes and prints the drop
 	new_repo fall
@@ -220,6 +224,21 @@ EOF
 	run_case "excluded dir is ignored" 0 "main 0 -> HEAD 0 (0)"
 	unset DASH_EXCLUDE
 
+	new_repo exclude-glob
+	echo "clean" >"$REPO/a.txt"
+	commit_all base
+	git -C "$REPO" checkout -qb pr
+	printf 'wire %s bytes\n' "$EM" >"$REPO/root.snap"
+	commit_all head
+	export DASH_EXCLUDE='**/*.snap'
+	run_case "leading globstar reaches the root" 0 "main 0 -> HEAD 0 (0)"
+	mkdir -p "$REPO/db/sub"
+	printf 'sql %s\n' "$EM" >"$REPO/db/sub/a.sql"
+	commit_all nested
+	export DASH_EXCLUDE=$'**/*.snap\ndb/*.sql'
+	run_case "single star stays in one directory" 1 "::error file=db/sub/a.sql,line=1"
+	unset DASH_EXCLUDE
+
 	# 5b. the built-in hold-out list, on by default and off on request. A
 	# lockfile at depth and an agent file at the root cover both glob shapes.
 	new_repo defaults
@@ -229,6 +248,9 @@ EOF
 	mkdir -p "$REPO/web"
 	printf 'dep %s note\n' "$EM" >"$REPO/web/package-lock.json"
 	printf 'agent %s note\n' "$EM" >"$REPO/CLAUDE.md"
+	mkdir -p "$REPO/.agents/skills" "$REPO/src"
+	printf 'agent %s note\n' "$EM" >"$REPO/.agents/skills/a.md"
+	printf 'legal %s text\n' "$EM" | tee "$REPO/LICENSE" "$REPO/LICENSE.md" >"$REPO/LICENSE-MIT"
 	commit_all head
 	run_case "default hold-outs are ignored" 0 "main 0 -> HEAD 0 (0)"
 	export DASH_EXCLUDE_DEFAULTS=false
@@ -236,6 +258,9 @@ EOF
 	export DASH_EXCLUDE_DEFAULTS=maybe
 	run_case "a non-boolean is a hard error" 1 "takes true or false"
 	unset DASH_EXCLUDE_DEFAULTS
+	printf 'code %s\n' "$EM" >"$REPO/src/LICENSE_parser.ts"
+	commit_all license-code
+	run_case "license hold-out does not cover source files" 1 "::error file=src/LICENSE_parser.ts,line=1"
 
 	# 6. HTML dash entities are part of the banned set
 	new_repo entity
@@ -245,6 +270,43 @@ EOF
 	printf 'an %s entity\n' "$ENTITY" >"$REPO/b.txt"
 	commit_all head
 	run_case "html entity fails" 1 "::error file=b.txt,line=1"
+
+	# 6b. every banned form counts once, so dropping any of them moves the total
+	new_repo banned-set
+	echo "clean" >"$REPO/a.txt"
+	commit_all base
+	git -C "$REPO" checkout -qb pr
+	{
+		printf '%b\n' '\xe2\x80\x90' '\xe2\x80\x91' '\xe2\x80\x92' '\xe2\x80\x93' '\xe2\x80\x94' \
+			'\xe2\x80\x95' '\xe2\x88\x92' '\xe2\xb8\xba' '\xe2\xb8\xbb' '\xef\xb9\x98' '\xef\xb9\xa3' '\xef\xbc\x8d'
+		printf '&%s;\n' mdash ndash minus horbar dash hyphen
+		printf '&#%s;\n' 8208 8209 8210 8211 8212 8213 8722 11834 11835 65112 65123 65293 \
+			x2010 x2011 x2012 x2013 x2014 x2015 x2212 x2E3A x2e3b xFE58 xfe63 xFF0D X2014 08212 x02014
+		printf '&#%s end\n' 8212 x2014
+	} >"$REPO/b.txt"
+	commit_all head
+	run_case "every banned form is counted" 1 "main 0 -> HEAD 47 (+47)"
+
+	new_repo near-miss
+	echo "clean" >"$REPO/a.txt"
+	commit_all base
+	git -C "$REPO" checkout -qb pr
+	{
+		printf '%b\n' '\xe2\x80\x8f' '\xe2\x80\x96' '\xe2\x88\x93' '\xe2\xb8\xbc'
+		printf '&#%s;\n' 82120 8207 8214 x20140 x2016
+		printf '\\%s\n' u2014
+	} >"$REPO/b.txt"
+	commit_all head
+	run_case "neighbouring codepoints and source escapes pass" 0 "main 0 -> HEAD 0 (0)"
+
+	new_repo rename
+	printf 'old %s\n' "$EM" >"$REPO/a.txt"
+	commit_all base
+	git -C "$REPO" checkout -qb pr
+	git -C "$REPO" mv a.txt b.txt
+	commit_all head
+	git -C "$REPO" config diff.renames false
+	run_case "a pure rename passes whatever diff.renames says" 0 "main 1 -> HEAD 1 (0)"
 
 	# 7. a zero-dash tree passes (git grep exits 1 there; that is not an error)
 	new_repo zero
@@ -282,6 +344,17 @@ EOF
 	git -C "$REPO" merge -q --no-ff -m merge pr
 	shallow_repo 2
 	run_case "clean merge ref passes" 0 "HEAD^1 0 -> HEAD 0 (0)"
+
+	new_repo push-master
+	git -C "$REPO" checkout -qb master
+	git -C "$REPO" branch -D main >/dev/null 2>&1
+	echo "clean" >"$REPO/a.txt"
+	commit_all base
+	shallow_repo 1
+	CHECK_REF=refs/heads/master
+	export DASH_DEFAULT_BRANCH=master
+	run_case "a push compares with the event's default branch" 0 "origin/master 0 -> HEAD 0 (0)"
+	unset DASH_DEFAULT_BRANCH
 
 	unset CHECK_REF
 

@@ -50,7 +50,6 @@ sub report {
 		print STDERR $kind eq 'marker'
 			? "The dash-o" . "k marker no longer suppresses anything and is banned itself.\n"
 			: $mode eq 'diff' ? "Unicode dashes on added lines.\n" : "Unicode dashes in this tree.\n";
-		print STDERR "Fix the line, or hold the path out with the exclude input.\n\n";
 	}
 	chomp $text;
 	my $path = escape_data($file);
